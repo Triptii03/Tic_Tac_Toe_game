@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe</title>
+  <link rel="stylesheet" href="Tic_Tac_Toe.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Tic Tac Toe</h1>
+    <button id="startBtn" class="btn">Start Game</button>
+    <button id="resetBtn" class="btn secondary">Reset</button>
+    <div id="board" class="board"></div>
+    <div class="status" id="statusText">Click start to play</div>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusText = document.getElementById('statusText');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let gameState = Array(9).fill('');
+    let currentPlayer = 'X';
+    let isActive = false;
+
+    const WIN_CONDITIONS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function createBoard(){
+      boardEl.innerHTML = '';
+      for(let i=0;i<9;i++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.index = i;
+        cell.addEventListener('click', onCellClick);
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function onCellClick(e){
+      const idx = Number(e.currentTarget.dataset.index);
+      if (!isActive || gameState[idx] !== '') return;
+      makeMove(idx, currentPlayer);
+      if (isActive && currentPlayer === 'O') {
+        setTimeout(computerMove, 400);
+      }
+    }
+
+    function makeMove(index, player){
+      if (gameState[index] !== '' || !isActive) return;
+      gameState[index] = player;
+      const cell = boardEl.querySelector(`[data-index="${index}"]`);
+      if (cell) cell.textContent = player;
+
+      if (checkWinner()){
+        statusText.textContent = `${player} wins! 🎉`;
+        isActive = false;
+        highlightWin(player);
+        return;
+      }
+      if (!gameState.includes('')){
+        statusText.textContent = "It's a draw!";
+        isActive = false;
+        return;
+      }
+      currentPlayer = (player === 'X') ? 'O' : 'X';
+      statusText.textContent = currentPlayer === 'O' ? "Computer's turn…" : "Your turn";
+    }
+
+    function checkWinner(){
+      return WIN_CONDITIONS.some(([a,b,c]) =>
+        gameState[a] && gameState[a] === gameState[b] && gameState[a] === gameState[c]
+      );
+    }
+
+    function highlightWin(player){
+      WIN_CONDITIONS.forEach(([a,b,c]) => {
+        if (gameState[a] === player && gameState[b] === player && gameState[c] === player) {
+          [a,b,c].forEach(i => {
+            boardEl.querySelector(`[data-index="${i}"]`).style.background = "rgba(15,98,254,0.08)";
+          });
+        }
+      });
+    }
+
+   
+    function computerMove(){
+
+      let move = findBestMove('O');
+      if (move === null) move = findBestMove('X');
+      if (move === null && gameState[4] === '') move = 4;
+     
+      if (move === null) {
+        const corners = [0,2,6,8].filter(i => gameState[i] === '');
+        if (corners.length) move = corners[Math.floor(Math.random()*corners.length)];
+      }
+   
+      if (move === null) {
+        const sides = [1,3,5,7].filter(i => gameState[i] === '');
+        if (sides.length) move = sides[Math.floor(Math.random()*sides.length)];
+      }
+      if (move === null) {
+        const available = gameState.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+        move = available[Math.floor(Math.random()*available.length)];
+      }
+      makeMove(move, 'O');
+    }
+
+    function findBestMove(player){
+      for (let [a,b,c] of WIN_CONDITIONS){
+        let line = [gameState[a], gameState[b], gameState[c]];
+        if (line.filter(v => v === player).length === 2 && line.includes('')) {
+          return [a,b,c][line.indexOf('')];
+        }
+      }
+      return null;
+    }
+
+    function startGame(){
+      gameState.fill('');
+      currentPlayer = 'X';
+      isActive = true;
+      statusText.textContent = "Your turn";
+      createBoard();
+    }
+
+    startBtn.addEventListener('click', startGame);
+    resetBtn.addEventListener('click', startGame);
+
+    createBoard();
+  </script>
+</body>
+</html>
